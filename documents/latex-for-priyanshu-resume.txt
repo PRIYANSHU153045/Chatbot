@@ -1,0 +1,147 @@
+%-------------------------
+% Resume in Latex
+% Author : Priyanshu Singh
+%------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{fontawesome5}
+\input{glyphtounicode}
+
+\pagestyle{fancy}
+\fancyhf{} 
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\addtolength{\oddsidemargin}{-0.6in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1.19in}
+\addtolength{\topmargin}{-.7in}
+\addtolength{\textheight}{1.4in}
+
+\urlstyle{same}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large\bfseries
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+\pdfgentounicode=1
+
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{1.0\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & \textbf{\small #2} \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\renewcommand\labelitemi{$\vcenter{\hbox{\small$\bullet$}}$}
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.0in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}[leftmargin=0.15in]}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-2pt}}
+
+\begin{document}
+
+%----------HEADING----------
+\begin{center}
+    {\Huge \scshape Priyanshu Singh} \\ \vspace{2pt}
+    \small 
+    \faPhone\ +91 9082035567 ~ 
+    \href{mailto:priyanshusingh153045@gmail.com}{\faEnvelope\ \underline{priyanshusingh153045@gmail.com}} ~ 
+    \href{https://linkedin.com/in/priyanshu-singh-bb485522b/}{\faLinkedin\ \underline{linkedin.com/in/priyanshu-singh-bb485522b/}}
+    \vspace{-8pt}
+\end{center}
+
+% ----------- SUMMARY -----------
+\section{Summary}
+\small{
+    Results-driven \textbf{Cloud \& DevOps Engineer} specializing in scalable, secure, and cost-optimized infrastructure. Expert in \textbf{AWS, Terraform, Kubernetes}, and \textbf{CI/CD automation}, with a proven track record of maintaining 99.99\% uptime and accelerating deployment cycles by 85\%. Adept at implementing \textbf{DevSecOps} frameworks and high-availability architectures.
+}
+
+%-----------EDUCATION-----------
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {Vivekanand Education Society's Institute of Technology}{July 2020 -- May 2024}
+      {B.E. in Artificial Intelligence and Data Science (CGPA: 9.73/10)}{Mumbai, MH}
+  \resumeSubHeadingListEnd
+
+%-----------EXPERIENCE-----------
+\section{Experience}
+  \resumeSubHeadingListStart
+
+    \resumeSubheading
+      {ICICI Lombard General Insurance}{June 2024 -- Present}
+      {ADE I $\bullet$ Cloud \& DevOps}{Mumbai, MH}
+      \resumeItemListStart
+        \resumeItem{Engineered production-grade \textbf{AWS infrastructure} using \textbf{Terraform}, automating the deployment of 20+ components including \textbf{Multi-AZ VPCs, EKS, MSK, and RDS}, reducing manual provisioning time by \textbf{85\%}.}
+        \resumeItem{Executed \textbf{Zero-Downtime EKS Cluster Upgrades} by leveraging blue-green node group rotations and graceful pod termination, ensuring uninterrupted service for production traffic.}
+        \resumeItem{Orchestrated a large-scale migration from standalone \textbf{RDS instances to Amazon Aurora}, implementing \textbf{Headless (Serverless v2)} configurations for non-critical workloads to optimize costs by \textbf{40\%}.}
+        \resumeItem{Orchestrated \textbf{Platform Engineering} via \textbf{Backstage}, creating standardized \textbf{Helm charts} and \textbf{Jenkins Shared Library} templates that reduced application onboarding time by \textbf{70\%}.}
+        \resumeItem{Managed production \textbf{Amazon EKS} clusters, implementing \textbf{Namespace isolation, RBAC}, and \textbf{AWS Load Balancer Controller} to achieve a \textbf{50\% reduction} in MTTR.}
+        \resumeItem{Streamlined \textbf{250+ CI/CD pipelines}, integrating \textbf{Shift-Left security} with \textbf{Checkmarx, Prisma Cloud, and SonarQube} to ensure 100\% compliance with enterprise security standards.}
+        \resumeItem{Architected complex \textbf{AWS Networking} using \textbf{Transit Gateway} and \textbf{VPC Peering} to connect fragmented accounts, optimizing cross-region data transfer and reducing latency by \textbf{40\%}.}
+        \resumeItem{Designed a robust \textbf{Disaster Recovery (DR)} framework for critical apps, leveraging \textbf{Route 53 Health Checks} and \textbf{Cross-Region Replication} to achieve an RTO of under 15 minutes.}
+      \resumeItemListEnd
+
+    \resumeSubheading
+      {AIColegion Club}{July 2023 -- May 2024}
+      {Technical Head}{Chembur, Mumbai}
+      \resumeItemListStart
+        \resumeItem{Directed technical strategy for national hackathons, leading a team to build evaluation platforms and mentoring \textbf{100+ students} in \textbf{cloud-native} development and \textbf{AI model} deployment.}
+      \resumeItemListEnd
+
+  \resumeSubHeadingListEnd
+
+%-----------TECHNICAL SKILLS-----------
+\section{Technical Skills}
+ \resumeSubHeadingListStart
+    \item \small{
+        \textbf{Cloud Platforms: } AWS (EKS, IAM, Lambda, MSK, RDS, Aurora, Route 53, VPC, Transit Gateway), GCP \\
+        \textbf{IaC \& DevOps: } Terraform, Kubernetes, Docker, Helm, ArgoCD, Backstage, Jenkins Shared Libraries, Git \\
+        \textbf{Observability: } Prometheus, Grafana, ELK Stack (Elasticsearch, Logstash, Kibana), Jaeger, Dynatrace \\
+        \textbf{Engineering: } Python, Linux System Administration, Shell Scripting, DevSecOps Security Tooling
+    }
+ \resumeSubHeadingListEnd
+
+%-----------CERTIFICATIONS---------------
+\section{Certifications}
+\resumeItemListStart
+    \resumeItem{\textbf{AWS Certified Solutions Architect -- Associate}: Validates expertise in designing distributed systems on AWS.}
+    \resumeItem{\textbf{Applications of AI for Anomaly Detection (NVIDIA)}: Specialized training in identifying system irregularities.}
+    \resumeItem{\textbf{Applications of AI for Predictive Analysis (NVIDIA)}: Applied AI frameworks for forecasting metrics.}
+    \resumeItem{\textbf{Fundamentals of Deep Learning (NVIDIA)}: Core foundation in neural networks and model optimization.}
+    \resumeItem{\textbf{Complete Machine Learning Bootcamp (Udemy)}: End-to-end training in data processing and algorithms.}
+\resumeItemListEnd
+
+%-----------KEY ACHIEVEMENTS---------------
+\section{Key Achievements}
+\resumeItemListStart
+    \resumeItem{\textbf{National Level Finalist}: Shortlisted at \textbf{IIT Bombay E-yantra} and \textbf{Bank of Baroda Hackathon}.}
+    \resumeItem{\textbf{Winner (1st Place)}: Secured top position in the \textbf{Awakening Scientists Program} and \textbf{Praxis Hackathon}.}
+    \resumeItem{\textbf{Hackathon Champion}: Won 1st place in the \textbf{Gaminee the War Hackathon} for rapid prototyping.}
+\resumeItemListEnd
+
+\end{document}

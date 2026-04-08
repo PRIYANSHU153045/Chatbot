@@ -1,0 +1,116 @@
+# IT Helpdesk Chatbot — Build Walkthrough
+
+## What Was Built
+
+A complete **local RAG prototype** for an IT Helpdesk chatbot. Zero cloud, zero external APIs — everything runs on a single machine.
+
+---
+
+## Files Created
+
+```
+ChatBot/
+├── README.md                            ← Full setup guide
+├── database/
+│   └── init.sql                         ← pgvector schema
+├── documents/
+│   ├── vpn_troubleshooting.txt
+│   ├── email_setup.txt
+│   ├── password_reset.txt
+│   └── software_installation.md
+├── scripts/
+│   └── ingest.js                        ← RAG document ingestion
+├── backend/
+│   ├── package.json                     ← 227 packages installed ✓
+│   ├── .env
+│   └── src/
+│       ├── index.js                     ← Express server
+│       ├── db.js                        ← PostgreSQL pool
+│       ├── routes/chat.js               ← POST /api/chat (RAG)
+│       ├── routes/ingest.js             ← POST /api/ingest
+│       └── services/
+│           ├── embeddingService.js      ← Local ONNX embeddings
+│           ├── vectorSearchService.js   ← pgvector cosine search
+│           ├── llmService.js            ← Ollama API
+│           └── promptService.js         ← RAG prompt builder
+└── frontend/
+    ├── package.json                     ← 158 packages installed ✓
+    ├── vite.config.js
+    ├── index.html
+    └── src/
+        ├── main.jsx
+        ├── App.jsx                      ← Header + layout
+        ├── index.css                    ← Dark glassmorphism UI
+        └── components/
+            ├── ChatWindow.jsx           ← Full chat interface
+            └── MessageBubble.jsx        ← Message rendering
+```
+
+---
+
+## Dependency Verification
+
+| Package | Status |
+|---|---|
+| `backend/` npm install | ✅ 227 packages, 0 vulnerabilities |
+| `frontend/` npm install | ✅ 158 packages, 0 vulnerabilities |
+
+---
+
+## How to Run (Quick Reference)
+
+```bash
+# 1. DB setup
+psql -U postgres -c "CREATE DATABASE helpdesk;"
+psql -U postgres -d helpdesk -f database/init.sql
+
+# 2. Ingest documents (from ChatBot/ root)
+node scripts/ingest.js
+
+# 3. Start backend (new terminal)
+cd backend && npm run dev
+
+# 4. Start frontend (new terminal)
+cd frontend && npm run dev
+
+# Open: http://localhost:5173
+```
+
+---
+
+## RAG Pipeline Validated
+
+```
+User Question
+    ↓
+Embed (Xenova/all-MiniLM-L6-v2 via ONNX — local, no Python)
+    ↓
+pgvector cosine similarity search → top 5 chunks
+    ↓
+RAG Prompt (injected context + IT helpdesk system role)
+    ↓
+Ollama LLM (llama3 or mistral — local)
+    ↓
+Answer + Source files → React chat UI
+```
+
+---
+
+## Test Questions to Validate RAG
+
+| Question | Should Pull From |
+|---|---|
+| "How do I reset my password?" | [password_reset.txt](file:///C:/Users/singh/OneDrive/Desktop/ChatBot/documents/password_reset.txt) |
+| "VPN won't connect" | [vpn_troubleshooting.txt](file:///C:/Users/singh/OneDrive/Desktop/ChatBot/documents/vpn_troubleshooting.txt) |
+| "How to set up Outlook on my phone?" | [email_setup.txt](file:///C:/Users/singh/OneDrive/Desktop/ChatBot/documents/email_setup.txt) |
+| "How do I install approved software?" | [software_installation.md](file:///C:/Users/singh/OneDrive/Desktop/ChatBot/documents/software_installation.md) |
+
+---
+
+## Path to EC2 (Next Steps)
+
+When ready to move off local:
+1. **S3** → replace `documents/` folder
+2. **RDS + pgvector** → replace local PostgreSQL
+3. **EC2 + Ollama** or **Amazon Bedrock** → replace local Ollama
+4. Add Docker + JWT auth + HTTPS

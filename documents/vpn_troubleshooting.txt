@@ -1,0 +1,56 @@
+VPN Troubleshooting Guide
+=========================
+
+Standard Operating Procedure — IT Department
+Version: 2.1 | Last Updated: January 2025
+
+1. OVERVIEW
+-----------
+This document provides step-by-step instructions for troubleshooting VPN connectivity issues commonly experienced by employees. The corporate VPN uses Cisco AnyConnect.
+
+2. PREREQUISITES
+----------------
+- VPN client: Cisco AnyConnect v4.10 or later
+- Corporate credentials (domain username and password)
+- Internet connectivity (mobile hotspot works if home internet is down)
+
+3. INITIAL CONNECTION STEPS
+----------------------------
+1. Open Cisco AnyConnect from the Start Menu or System Tray.
+2. Enter the VPN server address: vpn.company.com
+3. Click Connect.
+4. Enter your domain username (e.g., jsmith) and password.
+5. Complete the MFA prompt (Microsoft Authenticator app).
+6. Wait for "Connected" status.
+
+4. COMMON ISSUES AND SOLUTIONS
+--------------------------------
+
+Issue 1: "Connection attempt failed"
+- Cause: Incorrect server address or firewall block.
+- Fix: Verify the server is vpn.company.com. Try disabling your local firewall temporarily.
+
+Issue 2: MFA prompt not appearing
+- Cause: Authenticator app not synchronized.
+- Fix: Open Microsoft Authenticator → tap your account → refresh. If issue persists, re-register at https://aka.ms/mfasetup.
+
+Issue 3: VPN connects but no internal resources are accessible
+- Cause: Split-tunnel misconfiguration.
+- Fix: Disconnect and reconnect. If still failing, right-click AnyConnect → Diagnostics → send the log file to helpdesk@company.com.
+
+Issue 4: "Authentication failed"
+- Cause: Expired password or incorrect credentials.
+- Fix: Reset your password at https://password.company.com before attempting again.
+
+Issue 5: Very slow VPN performance
+- Cause: High server load or local network congestion.
+- Fix: Try connecting to vpn-eu.company.com or vpn-us.company.com (regional servers). Avoid large file transfers over VPN.
+
+5. ESCALATION
+--------------
+If none of the above solutions resolve your issue, open a ticket at helpdesk.company.com or call IT support at extension 5000.
+Include:
+- Your device OS and version
+- AnyConnect version
+- Screenshot of the error message
+- Time the issue started

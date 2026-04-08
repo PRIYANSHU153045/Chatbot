@@ -1,0 +1,73 @@
+Email Setup Guide — Microsoft Outlook
+======================================
+
+Standard Operating Procedure — IT Department
+Version: 3.0 | Last Updated: February 2025
+
+1. OVERVIEW
+-----------
+This guide walks employees through setting up their corporate email (Microsoft 365) on desktop (Outlook), mobile (iOS/Android), and web browser.
+
+2. CORPORATE EMAIL FORMAT
+--------------------------
+Your email address follows this format: firstname.lastname@company.com
+Example: john.smith@company.com
+
+3. OUTLOOK DESKTOP SETUP (Windows)
+------------------------------------
+Step 1: Open Microsoft Outlook.
+Step 2: Go to File → Add Account.
+Step 3: Enter your corporate email address and click Connect.
+Step 4: Select "Microsoft 365" when prompted for account type.
+Step 5: Enter your domain password and complete MFA.
+Step 6: Outlook will auto-configure your mailbox. This may take 2–5 minutes.
+Step 7: Click Done. Your inbox will appear.
+
+4. OUTLOOK MOBILE SETUP (iOS)
+-------------------------------
+Step 1: Download "Microsoft Outlook" from the App Store.
+Step 2: Open the app → tap Add Account → Add Email Account.
+Step 3: Enter your corporate email and tap Continue.
+Step 4: When redirected to the Microsoft login page, enter your password.
+Step 5: Approve the MFA push notification on your Authenticator app.
+Step 6: Allow Outlook the requested permissions.
+Step 7: Your inbox will sync within a few minutes.
+
+5. OUTLOOK MOBILE SETUP (Android)
+-----------------------------------
+Same as iOS steps above. Download from Google Play Store instead.
+
+6. WEB ACCESS (OWA)
+--------------------
+Access your email from any browser at: https://outlook.office.com
+Login with your full corporate email and password.
+
+7. EMAIL SIGNATURE SETUP
+--------------------------
+All employees must configure a corporate email signature:
+1. In Outlook, go to File → Options → Mail → Signatures.
+2. Click New and name it "Corporate".
+3. Use the template below:
+
+---
+[Your Full Name]
+[Your Job Title] | [Department]
+Company Name | company.com
+Phone: +1 (555) XXX-XXXX
+Email: firstname.lastname@company.com
+---
+
+8. COMMON ISSUES
+-----------------
+Issue: "Cannot connect to server"
+Fix: Ensure you are on the corporate network or VPN. Try clearing cached credentials in Windows Credential Manager.
+
+Issue: "Your account does not have permission"
+Fix: Contact IT to verify your Microsoft 365 license is assigned. Email: helpdesk@company.com
+
+Issue: Emails not syncing on mobile
+Fix: Remove the account and re-add it. Ensure Background App Refresh is enabled.
+
+9. SHARED MAILBOXES
+--------------------
+If you need access to a shared mailbox (e.g., support@company.com), submit a request at helpdesk.company.com. IT will grant access within 1 business day.
