@@ -1,0 +1,141 @@
+/* ── Runbooks Module Styles ───────────────────────────── */
+
+.filter-chips {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.filter-chip {
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: var(--hover-bg);
+  border: 1px solid var(--card-border);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--t);
+}
+
+.filter-chip:hover { border-color: var(--il-orange); color: var(--il-orange); }
+
+.filter-active {
+  background: var(--il-orange-light) !important;
+  border-color: var(--il-orange) !important;
+  color: var(--il-orange) !important;
+}
+
+.runbook-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.runbook-card-3d {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: var(--shadow-card);
+}
+
+.runbook-card-3d:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  border-color: var(--il-orange);
+}
+
+.runbook-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.runbook-title { font-size: 15px; font-weight: 700; color: var(--text); }
+
+.runbook-badges { display: flex; gap: 6px; flex-shrink: 0; }
+
+.severity-badge {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.severity-critical { background: var(--danger-bg); color: var(--danger); }
+.severity-high { background: var(--warning-bg); color: #f59e0b; }
+.severity-medium { background: var(--info-bg); color: #60a5fa; }
+.severity-low { background: var(--success-bg); color: var(--success); }
+
+.category-badge {
+  background: rgba(139, 92, 246, 0.12);
+  color: #a78bfa;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.runbook-symptoms {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.symptom-tag {
+  background: var(--hover-bg);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.runbook-expanded-content {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--card-border);
+  animation: slideDown 0.3s ease-out;
+}
+
+.runbook-expanded-content h4 {
+  font-size: 13px;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+
+.runbook-steps {
+  padding-left: 18px;
+  margin-bottom: 20px;
+}
+
+.runbook-steps li {
+  font-size: 13px;
+  color: var(--text-2);
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.runbook-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.runbook-updated {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}

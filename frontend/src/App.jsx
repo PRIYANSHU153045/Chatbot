@@ -1,17 +1,19 @@
+import './styles/global/index.css';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
-import { ThemeProvider } from './contexts/ThemeContext';
-import ProtectedRoute from './components/ProtectedRoute';
-import Sidebar from './components/Sidebar';
-import LoginPage from './pages/LoginPage';
-import ChatPage from './pages/ChatPage';
-import AdminDashboard from './pages/AdminDashboard';
-import KnowledgeBasePage from './pages/KnowledgeBasePage';
-import TicketsPage from './pages/TicketsPage';
-import RosterPage from './pages/RosterPage';
-import RunbooksPage from './pages/RunbooksPage';
-import AutomationPage from './pages/AutomationPage';
-import './index.css';
+import { AuthProvider } from './modules/auth/contexts/AuthContext';
+import { ThemeProvider } from './common/contexts/ThemeContext';
+import ProtectedRoute from './common/components/ProtectedRoute';
+import Sidebar from './common/components/Sidebar';
+import LoginPage from './modules/auth/pages/LoginPage';
+import ChatPage from './modules/chatbot/pages/ChatPage';
+import AdminDashboard from './modules/admin/pages/AdminDashboard';
+import KnowledgeBasePage from './modules/admin/pages/KnowledgeBasePage';
+import TicketsPage from './modules/tickets/pages/TicketsPage';
+import RosterPage from './modules/roaster/pages/RosterPage';
+import RcaDashboard from './modules/rca/pages/RcaDashboard';
+import RunbooksPage from './modules/automation/pages/RunbooksPage';
+import AutomationPage from './modules/automation/pages/AutomationPage';
+
 
 function AppLayout({ children }) {
     return (
@@ -58,7 +60,7 @@ export default function App() {
 
                         <Route path="/runbooks" element={
                             <ProtectedRoute>
-                                <AppLayout><RunbooksPage /></AppLayout>
+                                <AppLayout><RcaDashboard /></AppLayout>
                             </ProtectedRoute>
                         } />
 

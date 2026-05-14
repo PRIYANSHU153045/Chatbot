@@ -1,0 +1,189 @@
+/* ── RCA Module Styles ────────────────────────────────────── */
+
+/* ── Dashboard Metrics & Status ──────────────────────────── */
+.status-draft { background: rgba(107, 114, 128, 0.12); color: #6b7280; }
+.status-pending { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
+.status-approved { background: rgba(34, 197, 94, 0.12); color: #22c55e; }
+.status-closed { background: rgba(59, 130, 246, 0.12); color: #3b82f6; }
+.status-rejected { background: rgba(239, 68, 68, 0.12); color: #ef4444; }
+
+.sev-critical { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+.sev-high { background: rgba(249, 115, 22, 0.15); color: #f97316; }
+.sev-medium { background: rgba(234, 179, 8, 0.15); color: #eab308; }
+
+/* ── RCA Registry Table ──────────────────────────────────── */
+.rca-registry-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.rca-registry-table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 700;
+  color: var(--text-3);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--bg-3);
+  border-bottom: 2px solid var(--card-border);
+}
+
+.rca-registry-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--card-border);
+  transition: background 0.2s ease;
+}
+
+.rca-registry-table tr:hover td {
+  background: var(--bg-3);
+}
+
+/* ── RCA Form Sidebar ────────────────────────────────────── */
+.rca-form-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.rca-sidebar-nav {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rca-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.rca-nav-item:hover {
+  background: var(--hover-bg);
+  color: var(--text);
+  border-color: var(--card-border);
+}
+
+.rca-nav-item.active {
+  background: var(--il-orange);
+  color: #fff;
+  box-shadow: 0 8px 24px var(--il-orange-glow);
+  border-color: var(--il-orange);
+}
+
+.rca-nav-number {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  background: var(--bg-3);
+  color: var(--text-3);
+  transition: all 0.2s ease;
+}
+
+.rca-nav-item.active .rca-nav-number {
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+/* ── Form Section ────────────────────────────────────────── */
+.rca-form-section {
+  animation: fadeSlideUp 0.4s ease-out;
+}
+
+.rca-form-section h3 {
+  font-size: 20px;
+  margin-bottom: 24px;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.rca-field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+}
+
+/* ── Corrective Actions ──────────────────────────────────── */
+.ca-item {
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.2s ease;
+}
+
+.ca-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--il-orange-light);
+}
+
+.ca-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+/* ── Comments ────────────────────────────────────────────── */
+.comment-bubble {
+  padding: 14px 18px;
+  background: var(--bg-3);
+  border-radius: 16px;
+  margin-bottom: 12px;
+  border-left: 4px solid var(--il-orange);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.comment-bubble.type-approval { border-left-color: #22c55e; }
+.comment-bubble.type-rejection { border-left-color: #ef4444; }
+
+.comment-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.comment-author { font-weight: 700; font-size: 13px; color: var(--text); }
+.comment-date { font-size: 11px; color: var(--text-3); }
+.comment-text { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .rca-form-layout {
+    grid-template-columns: 1fr;
+  }
+  .rca-sidebar-nav {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .rca-nav-item {
+    white-space: nowrap;
+  }
+  .rca-field-grid {
+    grid-template-columns: 1fr;
+  }
+  .ca-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

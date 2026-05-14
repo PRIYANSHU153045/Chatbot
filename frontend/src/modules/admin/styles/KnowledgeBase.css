@@ -1,0 +1,230 @@
+/* ── Knowledge Base Module Styles ─────────────────────────── */
+
+.kb-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kb-header-actions .search-input-wrap {
+  width: 260px;
+}
+
+/* ── Upload Zone ────────────────────────────────────────── */
+.upload-zone-3d.card-3d {
+  padding: 50px 40px;
+  text-align: center;
+  margin-bottom: 28px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 2px dashed var(--card-border);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.upload-zone-3d.card-3d:hover {
+  border-color: var(--il-orange);
+  background: rgba(240, 90, 40, 0.04);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+}
+
+.upload-zone-icon {
+  font-size: 48px;
+  margin-bottom: 14px;
+  filter: drop-shadow(0 4px 12px rgba(240, 90, 40, 0.2));
+  animation: bounceFloat 3s ease-in-out infinite;
+}
+
+.upload-zone-title {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  letter-spacing: -0.01em;
+}
+
+.upload-zone-desc {
+  color: var(--text-3);
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+
+.upload-zone-badges {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.upload-zone-badges .tag-3d {
+  font-size: 10px;
+  padding: 3px 10px;
+  letter-spacing: 0.06em;
+  transition: all 0.25s ease;
+}
+
+.upload-zone-3d:hover .upload-zone-badges .tag-3d {
+  border-color: rgba(240, 90, 40, 0.25);
+  background: rgba(240, 90, 40, 0.08);
+  color: var(--il-orange);
+}
+
+.upload-zone-active {
+  border-color: var(--il-orange) !important;
+  background: rgba(240, 90, 40, 0.08) !important;
+  animation: borderGlow 1.2s ease-in-out infinite !important;
+}
+
+/* ── Progress & Loading ──────────────────────────────────── */
+.upload-progress-wrap {
+  margin-top: 22px;
+}
+
+.upload-progress-bar {
+  width: 220px;
+  height: 6px;
+  background: var(--bg-3);
+  border-radius: 10px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.upload-progress-fill {
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--il-orange), #ff9e7d);
+  border-radius: 10px;
+  animation: progressShimmer 1.5s ease-in-out infinite;
+}
+
+.upload-progress-text {
+  font-size: 12px;
+  margin-top: 10px;
+  color: var(--il-orange);
+  font-weight: 500;
+}
+
+/* ── Stats Grid ──────────────────────────────────────────── */
+.kb-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.stat-icon {
+  font-size: 24px;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.15));
+}
+
+.stat-card .stat-icon {
+  transition: transform 0.3s ease;
+}
+
+.stat-card:hover .stat-icon {
+  transform: scale(1.15) translateY(-2px);
+}
+
+/* ── Table & List ────────────────────────────────────────── */
+.kb-table-card {
+  animation: fadeSlideUp 0.5s ease-out 0.5s both;
+}
+
+.kb-table-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 20px;
+  letter-spacing: -0.01em;
+}
+
+.kb-filename {
+  font-weight: 600;
+  color: var(--text) !important;
+}
+
+.kb-filesize {
+  color: var(--text-3) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.kb-date {
+  font-size: 12px;
+  color: var(--text-3) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.kb-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ── Utility Classes ─────────────────────────────────────── */
+.tag-3d {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-2);
+  backdrop-filter: blur(8px);
+}
+
+[data-theme="light"] .tag-3d {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+/* ── Animations ──────────────────────────────────────────── */
+@keyframes bounceFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  25% { transform: translateY(-12px) scale(1.05); }
+  50% { transform: translateY(-6px) scale(1.02); }
+  75% { transform: translateY(-14px) scale(1.06); }
+}
+
+@keyframes progressShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+@keyframes borderGlow {
+  0%, 100% { border-color: rgba(240, 90, 40, 0.25); }
+  50% { border-color: rgba(240, 90, 40, 0.6); }
+}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .kb-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .kb-header-actions {
+    flex-wrap: wrap;
+  }
+
+  .kb-header-actions .search-input-wrap {
+    width: 100%;
+    flex: 1;
+    min-width: 180px;
+  }
+}
+
+@media (max-width: 600px) {
+  .kb-stats-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .upload-zone-3d.card-3d {
+    padding: 30px 20px;
+  }
+}

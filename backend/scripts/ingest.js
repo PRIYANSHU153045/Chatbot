@@ -3,7 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
 import { pipeline } from '@xenova/transformers';
-import db from '../src/db.js';
+import db from '../src/common/database/db.js';
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 
 const __filename = fileURLToPath(import.meta.url);

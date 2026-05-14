@@ -4,17 +4,19 @@ import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 
-import chatRouter from './routes/chat.js';
-import ingestRouter from './routes/ingest.js';
-import authRouter from './routes/auth.js';
-import documentsRouter from './routes/documents.js';
-import adminRouter from './routes/admin.js';
-import ticketsRouter from './routes/tickets.js';
-import automationRouter from './routes/automation.js';
-import rosterRouter from './routes/roster.js';
-import knowledgeRouter from './routes/knowledge.js';
-import pool from './db.js';
-import { initRosterTable } from './services/rosterService.js';
+import chatRouter from './modules/chatbot/routes/chat.js';
+import ingestRouter from './modules/admin/routes/ingest.js';
+import authRouter from './modules/auth/routes/auth.js';
+import documentsRouter from './modules/admin/routes/documents.js';
+import adminRouter from './modules/admin/routes/admin.js';
+import ticketsRouter from './modules/tickets/routes/tickets.js';
+import automationRouter from './modules/automation/routes/automation.js';
+import rosterRouter from './modules/roster/routes/roster.js';
+import knowledgeRouter from './modules/admin/routes/knowledge.js';
+import rcaRouter from './modules/rca/routes/rca.js';
+import pool from './common/database/db.js';
+import { initRosterTable } from './modules/roster/services/rosterService.js';
+import { initRcaTable } from './modules/rca/services/rcaService.js';
 
 dotenv.config();
 
@@ -50,6 +52,7 @@ app.use('/api/admin', adminRouter);
 app.use('/api/tickets', ticketsRouter);
 app.use('/api/automation', automationRouter);
 app.use('/api/roster', rosterRouter);
+app.use('/api/rca', rcaRouter);
 app.use('/api/knowledge', knowledgeRouter);
 
 // ── Global error handler ──────────────────────────────────────────────────────
@@ -61,6 +64,7 @@ app.use((err, _req, res, _next) => {
 // ── Start ─────────────────────────────────────────────────────────────────────
 async function start() {
   await initRosterTable();
+  await initRcaTable();
   app.listen(PORT, () => {
     console.log(`\n🚀 ICICI Lombard Infra Assistant API → http://localhost:${PORT}`);
     console.log(`   Health: http://localhost:${PORT}/api/health`);
