@@ -1,250 +1,437 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '../../modules/auth/contexts/AuthContext';
 
-const NAV_ITEMS = [
-    { path: '/chat', icon: '💬', label: 'Chat', description: 'AI Assistant' },
-    { path: '/knowledge', icon: '📚', label: 'Knowledge Base', description: 'SOPs & Docs' },
-    { path: '/tickets', icon: '🎟', label: 'Ticketing', description: 'Spice / Jira' },
-    { path: '/roster', icon: '👥', label: 'Roster', description: 'Team Management' },
-    { path: '/runbooks', icon: '📋', label: 'RCA & Runbooks', description: 'Incident Records' },
-    { path: '/automation', icon: '⚡', label: 'Automation', description: 'AWS Requests' },
+const MAIN_NAV = [
+    { path: '/chat',       icon: '💬', label: 'Chat',          sub: 'AI Assistant'       },
+    { path: '/knowledge',  icon: '📚', label: 'Knowledge',     sub: 'SOPs & Docs'        },
+    { path: '/tickets',    icon: '🎟', label: 'Ticketing',     sub: 'Spice / Jira'       },
+    { path: '/roster',     icon: '👥', label: 'Roster',        sub: 'Team Management'    },
 ];
 
-const ADMIN_ITEMS = [
-    { path: '/admin', icon: '⚙', label: 'Admin', description: 'Dashboard' },
+const OPS_NAV = [
+    { path: '/runbooks',   icon: '📋', label: 'Runbooks',      sub: 'Incident Guides'    },
+    { path: '/rca',        icon: '🔬', label: 'RCA Reports',   sub: 'Root Cause'         },
+    { path: '/automation', icon: '⚡', label: 'Automation',    sub: 'AWS Requests'       },
+    { path: '/dynatrace',  icon: '🔍', label: 'Dynatrace',     sub: 'Observability'      },
+];
+
+const ADMIN_NAV = [
+    { path: '/users',      icon: '🛡️', label: 'User Access',   sub: 'Roles & Perms'      },
 ];
 
 export default function Sidebar() {
     const [collapsed, setCollapsed] = useState(false);
-    const { role, logout } = useAuth();
+    const { logout, displayName, role } = useAuth();
+    const location = useLocation();
+
+    const initials = (displayName || 'U').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+
+    const NavItem = ({ item }) => (
+        <NavLink
+            to={item.path}
+            title={collapsed ? item.label : undefined}
+            className={({ isActive }) => `sb-link ${isActive ? 'sb-link--active' : ''}`}
+        >
+            <span className="sb-icon">{item.icon}</span>
+            {!collapsed && (
+                <div className="sb-text">
+                    <span className="sb-label">{item.label}</span>
+                    <span className="sb-sub">{item.sub}</span>
+                </div>
+            )}
+            {collapsed && <span className="sb-tooltip">{item.label}</span>}
+        </NavLink>
+    );
 
     return (
-        <aside className={`sidebar-premium ${collapsed ? 'collapsed' : ''}`}>
-            {/* Branding */}
-            <div className="sidebar-brand-3d">
-                <div className="logo-orb">🛡</div>
+        <aside className={`sb ${collapsed ? 'sb--collapsed' : ''}`}>
+
+            {/* ── Brand ───────────────────────────────── */}
+            <div className="sb-brand">
+                <div className="sb-orb">
+                    <span>🛡</span>
+                </div>
                 {!collapsed && (
-                    <div className="brand-text">
-                        <span className="brand-main">ICICI Lombard</span>
-                        <span className="brand-sub">Infra Assistant</span>
+                    <div className="sb-brand-text">
+                        <span className="sb-brand-name">ICICI Lombard</span>
+                        <span className="sb-brand-tag">INFRA ASSISTANT</span>
                     </div>
                 )}
                 <button
-                    className="toggle-btn-3d"
-                    onClick={() => setCollapsed(!collapsed)}
+                    className="sb-toggle"
+                    onClick={() => setCollapsed(c => !c)}
+                    title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                 >
-                    {collapsed ? '→' : '←'}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="12" height="12">
+                        {collapsed
+                            ? <polyline points="9 18 15 12 9 6" />
+                            : <polyline points="15 18 9 12 15 6" />
+                        }
+                    </svg>
                 </button>
             </div>
 
-            {/* Navigation */}
-            <nav className="nav-container">
-                <div className="nav-group">
-                    <div className="nav-label">{!collapsed && 'MAIN'}</div>
-                    <div className="nav-items">
-                        {NAV_ITEMS.map(item => (
-                            <NavLink
-                                key={item.path}
-                                to={item.path}
-                                className={({ isActive }) =>
-                                    `nav-link-3d ${isActive ? 'active' : ''}`
-                                }
-                            >
-                                <div className="link-content">
-                                    <span className="icon-wrapper">{item.icon}</span>
-                                    {!collapsed && (
-                                        <div className="text-wrapper">
-                                            <span className="label">{item.label}</span>
-                                            <span className="description">{item.description}</span>
-                                        </div>
-                                    )}
-                                </div>
-                                {collapsed && <div className="tooltip-3d">{item.label}</div>}
-                            </NavLink>
-                        ))}
-                    </div>
+            {/* ── Nav ─────────────────────────────────── */}
+            <nav className="sb-nav">
+                <div className="sb-section">
+                    {!collapsed && <span className="sb-section-label">Main</span>}
+                    {MAIN_NAV.map(item => <NavItem key={item.path} item={item} />)}
                 </div>
 
-                {role === 'admin' && (
-                    <div className="nav-group admin-group">
-                        <div className="nav-label">{!collapsed && 'ADMIN'}</div>
-                        <div className="nav-items">
-                            {ADMIN_ITEMS.map(item => (
-                                <NavLink
-                                    key={item.path}
-                                    to={item.path}
-                                    className={({ isActive }) =>
-                                        `nav-link-3d ${isActive ? 'active' : ''}`
-                                    }
-                                >
-                                    <div className="link-content">
-                                        <span className="icon-wrapper">{item.icon}</span>
-                                        {!collapsed && (
-                                            <div className="text-wrapper">
-                                                <span className="label">{item.label}</span>
-                                                <span className="description">{item.description}</span>
-                                            </div>
-                                        )}
-                                    </div>
-                                    {collapsed && <div className="tooltip-3d">{item.label}</div>}
-                                </NavLink>
-                            ))}
-                        </div>
-                    </div>
-                )}
+                <div className="sb-divider" />
+
+                <div className="sb-section">
+                    {!collapsed && <span className="sb-section-label">Operations</span>}
+                    {OPS_NAV.map(item => <NavItem key={item.path} item={item} />)}
+                </div>
+
+                <div className="sb-divider" />
+
+                <div className="sb-section">
+                    {!collapsed && <span className="sb-section-label">Admin</span>}
+                    {ADMIN_NAV.map(item => <NavItem key={item.path} item={item} />)}
+                </div>
             </nav>
 
-            {/* User Footer */}
-            <div className="sidebar-footer-3d">
-                <button className="logout-btn-3d" onClick={logout}>
-                    <span className="footer-icon">🚪</span>
+            {/* ── User footer ─────────────────────────── */}
+            <div className="sb-footer">
+                <div className={`sb-user ${collapsed ? 'sb-user--collapsed' : ''}`}>
+                    <div className="sb-avatar">{initials}</div>
+                    {!collapsed && (
+                        <div className="sb-user-info">
+                            <span className="sb-user-name">{displayName || 'User'}</span>
+                            <span className="sb-user-role">{role || 'user'}</span>
+                        </div>
+                    )}
+                </div>
+                <button
+                    className={`sb-logout ${collapsed ? 'sb-logout--icon' : ''}`}
+                    onClick={logout}
+                    title="Sign out"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="15" height="15">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
                     {!collapsed && <span>Sign Out</span>}
                 </button>
             </div>
 
-            <style dangerouslySetInnerHTML={{ __html: `
-                .sidebar-premium {
-                    width: 280px;
-                    height: 100vh;
-                    background: var(--bg-2);
-                    border-right: 1px solid var(--card-border);
-                    display: flex;
-                    flex-direction: column;
-                    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-                    position: relative;
-                    z-index: 100;
-                }
-                .sidebar-premium.collapsed { width: 80px; }
+            <style>{`
+/* ════════════════════════════════════════════════════
+   SIDEBAR
+   ════════════════════════════════════════════════════ */
+.sb {
+    width: 230px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-2);
+    border-right: 1px solid var(--card-border);
+    transition: width 0.28s cubic-bezier(0.4,0,0.2,1);
+    flex-shrink: 0;
+    overflow: hidden;
+    position: relative;
+    z-index: 100;
+}
+.sb--collapsed { width: 64px; }
 
-                .sidebar-brand-3d {
-                    padding: 16px 20px;
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                    margin-bottom: 10px;
-                    position: relative;
-                }
-                .logo-orb {
-                    width: 32px;
-                    height: 32px;
-                    background: var(--il-orange);
-                    border-radius: 8px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-size: 16px;
-                    box-shadow: 0 4px 12px var(--il-orange-glow);
-                    flex-shrink: 0;
-                }
-                .brand-text { display: flex; flex-direction: column; }
-                .brand-main { font-weight: 800; font-size: 14px; color: var(--text); letter-spacing: -0.5px; }
-                .brand-sub { font-size: 10px; color: var(--il-orange); font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+/* ── Brand ────────────────────────────────────────── */
+.sb-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 12px 14px;
+    border-bottom: 1px solid var(--card-border);
+    flex-shrink: 0;
+    position: relative;
+    min-height: 62px;
+}
 
-                .toggle-btn-3d {
-                    position: absolute;
-                    right: -10px;
-                    top: 24px;
-                    width: 20px;
-                    height: 20px;
-                    background: var(--il-orange);
-                    border: none;
-                    border-radius: 5px;
-                    color: white;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    cursor: pointer;
-                    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-                    z-index: 10;
-                    font-size: 12px;
-                    transition: transform 0.2s;
-                }
-                .toggle-btn-3d:hover { transform: scale(1.1); }
+.sb-orb {
+    width: 36px; height: 36px;
+    min-width: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--il-orange) 0%, #c94a1c 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    box-shadow: 0 4px 14px var(--il-orange-glow);
+    flex-shrink: 0;
+}
 
-                .nav-container { flex: 1; overflow-y: auto; padding: 0 12px; scrollbar-width: none; }
-                .nav-container::-webkit-scrollbar { display: none; }
-                .nav-group { margin-bottom: 16px; }
-                .nav-label { font-size: 9px; font-weight: 900; color: var(--text-3); margin-bottom: 8px; padding-left: 10px; letter-spacing: 1.2px; }
+.sb-brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+}
+.sb-brand-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.3px;
+    line-height: 1.2;
+}
+.sb-brand-tag {
+    font-size: 8.5px;
+    font-weight: 800;
+    color: var(--il-orange);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    line-height: 1.2;
+}
 
-                .nav-items { display: flex; flex-direction: column; gap: 2px; }
-                .nav-link-3d {
-                    text-decoration: none;
-                    padding: 8px 10px;
-                    border-radius: 10px;
-                    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-                    position: relative;
-                }
-                .nav-link-3d:hover { background: var(--hover-bg); transform: translateX(3px); }
-                .nav-link-3d.active {
-                    background: var(--bg-3);
-                    box-shadow: 
-                        inset 0 1px 1px rgba(255,255,255,0.1),
-                        0 4px 12px rgba(0,0,0,0.1);
-                    transform: translateX(4px);
-                }
-                .nav-link-3d.active .icon-wrapper { background: var(--il-orange); color: white; transform: rotate(5deg); }
-                .nav-link-3d.active .label { color: var(--il-orange); font-weight: 700; }
+.sb-toggle {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    border: 1px solid var(--card-border);
+    background: var(--bg-3);
+    color: var(--text-3);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+}
+.sb-toggle:hover {
+    background: var(--il-orange);
+    border-color: var(--il-orange);
+    color: #fff;
+}
+.sb--collapsed .sb-toggle {
+    right: 50%;
+    transform: translate(50%, -50%);
+}
 
-                .link-content { display: flex; align-items: center; gap: 10px; }
-                .icon-wrapper {
-                    width: 30px;
-                    height: 30px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-size: 16px;
-                    border-radius: 8px;
-                    background: var(--bg-3);
-                    transition: all 0.3s;
-                    flex-shrink: 0;
-                }
-                .text-wrapper { display: flex; flex-direction: column; overflow: hidden; }
-                .label { font-size: 13px; font-weight: 600; color: var(--text); }
-                .description { font-size: 9px; color: var(--text-3); white-space: nowrap; }
+/* ── Nav ──────────────────────────────────────────── */
+.sb-nav {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 8px;
+    scrollbar-width: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.sb-nav::-webkit-scrollbar { display: none; }
 
-                .sidebar-footer-3d { padding: 16px; border-top: 1px solid var(--card-border); }
-                .logout-btn-3d {
-                    width: 100%;
-                    padding: 10px;
-                    background: rgba(239, 68, 68, 0.08);
-                    border: 1px solid rgba(239, 68, 68, 0.1);
-                    border-radius: 10px;
-                    color: #ef4444;
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                    font-size: 13px;
-                    font-weight: 700;
-                    cursor: pointer;
-                    transition: all 0.3s;
-                }
-                .logout-btn-3d:hover { background: #ef4444; color: white; box-shadow: 0 8px 20px rgba(239, 68, 68, 0.3); }
+.sb-section { display: flex; flex-direction: column; gap: 1px; }
 
-                /* Tooltip for collapsed mode */
-                .tooltip-3d {
-                    position: absolute;
-                    left: 60px;
-                    top: 50%;
-                    transform: translateY(-50%);
-                    background: var(--il-navy);
-                    color: white;
-                    padding: 4px 10px;
-                    border-radius: 5px;
-                    font-size: 11px;
-                    font-weight: 600;
-                    opacity: 0;
-                    visibility: hidden;
-                    transition: all 0.2s;
-                    white-space: nowrap;
-                    box-shadow: 4px 4px 15px rgba(0,0,0,0.3);
-                    z-index: 1000;
-                }
-                .nav-link-3d:hover .tooltip-3d { opacity: 1; visibility: visible; transform: translateY(-50%) translateX(10px); }
+.sb-section-label {
+    font-size: 9px;
+    font-weight: 800;
+    color: var(--text-3);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 8px 10px 4px;
+    opacity: 0.6;
+}
 
-                /* Admin Section Style */
-                .admin-group { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--card-border); }
-            `}} />
+.sb-divider {
+    height: 1px;
+    background: var(--card-border);
+    margin: 6px 8px;
+}
+
+/* Nav link */
+.sb-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: background 0.15s, border-color 0.15s;
+    position: relative;
+    overflow: hidden;
+}
+
+.sb-link:hover {
+    background: rgba(255,255,255,0.04);
+    border-color: rgba(255,255,255,0.06);
+}
+
+/* Active orange left accent */
+.sb-link--active {
+    background: linear-gradient(90deg,rgba(240,90,40,0.12) 0%,rgba(240,90,40,0.04) 100%);
+    border-color: rgba(240,90,40,0.18);
+}
+.sb-link--active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 20%; bottom: 20%;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--il-orange);
+}
+
+/* Icon box */
+.sb-icon {
+    width: 30px; height: 30px;
+    min-width: 30px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    border-radius: 8px;
+    background: var(--bg-3);
+    border: 1px solid rgba(255,255,255,0.05);
+    transition: all 0.15s;
+    flex-shrink: 0;
+}
+.sb-link:hover .sb-icon {
+    background: rgba(255,255,255,0.07);
+    border-color: rgba(255,255,255,0.09);
+}
+.sb-link--active .sb-icon {
+    background: rgba(240,90,40,0.15);
+    border-color: rgba(240,90,40,0.25);
+}
+
+/* Label + sub */
+.sb-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    overflow: hidden;
+}
+.sb-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-2);
+    white-space: nowrap;
+    line-height: 1.3;
+    transition: color 0.15s;
+}
+.sb-sub {
+    font-size: 10px;
+    color: var(--text-3);
+    white-space: nowrap;
+    font-weight: 500;
+    line-height: 1.2;
+}
+.sb-link:hover .sb-label   { color: var(--text); }
+.sb-link--active .sb-label { color: var(--il-orange); font-weight: 700; }
+.sb-link--active .sb-sub   { color: rgba(240,90,40,0.55); }
+
+/* Collapsed tooltip */
+.sb-tooltip {
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%) translateX(-4px);
+    background: var(--bg-3);
+    border: 1px solid var(--card-border);
+    color: var(--text);
+    padding: 5px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: all 0.15s;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    z-index: 999;
+}
+.sb-tooltip::before {
+    content: '';
+    position: absolute;
+    right: 100%; top: 50%;
+    transform: translateY(-50%);
+    border: 5px solid transparent;
+    border-right-color: var(--card-border);
+}
+.sb-link:hover .sb-tooltip {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+}
+
+/* Collapsed: centre icons */
+.sb--collapsed .sb-link { justify-content: center; padding: 8px 0; }
+
+/* ── Footer ───────────────────────────────────────── */
+.sb-footer {
+    padding: 10px 8px 12px;
+    border-top: 1px solid var(--card-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.sb-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--card-border);
+}
+.sb-user--collapsed { justify-content: center; padding: 8px 0; border: none; background: none; }
+
+.sb-avatar {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    background: linear-gradient(135deg,rgba(240,90,40,0.2),rgba(240,90,40,0.1));
+    border: 1.5px solid rgba(240,90,40,0.3);
+    color: var(--il-orange);
+    font-size: 10px;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.sb-user-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; overflow: hidden; }
+.sb-user-name {
+    font-size: 12px; font-weight: 700; color: var(--text-2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;
+}
+.sb-user-role {
+    font-size: 9.5px; color: var(--text-3); font-weight: 600;
+    text-transform: capitalize; line-height: 1.2;
+}
+
+/* Sign out */
+.sb-logout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(239,68,68,0.15);
+    background: rgba(239,68,68,0.06);
+    color: #ef4444;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-family: inherit;
+}
+.sb-logout:hover {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #fff;
+    box-shadow: 0 3px 12px rgba(239,68,68,0.3);
+}
+.sb-logout--icon {
+    width: 36px; height: 36px;
+    padding: 0;
+    border-radius: 9px;
+    align-self: center;
+}
+            `}</style>
         </aside>
     );
 }

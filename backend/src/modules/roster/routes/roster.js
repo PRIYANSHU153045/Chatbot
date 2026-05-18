@@ -35,6 +35,21 @@ router.get('/teams', (_req, res) => {
     res.json({ teams: rosterService.VALID_TEAMS });
 });
 
+// GET /api/roster/ad-search?q=<name> — Search Active Directory for users
+// Currently returns disabled state. To enable:
+//   1. Set AD_ENABLED=true in .env
+//   2. Run: npm install ldapjs
+//   3. Uncomment the import in this file:
+//      import { searchAdUsers, isAdEnabled } from '../../auth/services/adService.js';
+//   4. Replace the handler body with: const result = await searchAdUsers(query, limit); res.json(result);
+router.get('/ad-search', (_req, res) => {
+    res.json({
+        enabled: false,
+        users:   [],
+        message: 'Active Directory integration is disabled. See SETUP.md Section 9 to enable.',
+    });
+});
+
 // POST /api/roster — Add new member
 router.post('/', async (req, res, next) => {
     try {

@@ -68,4 +68,18 @@ router.get('/verify', (req, res) => {
     }
 });
 
+/**
+ * GET /api/auth/config
+ * Returns feature flags — SAML and AD are disabled until production setup.
+ * To enable: see backend/src/modules/auth/services/samlService.js
+ *            and       backend/src/modules/auth/services/adService.js
+ */
+router.get('/config', (_req, res) => {
+    res.json({
+        samlEnabled: false,   // Enable in production: import from samlService.js
+        adEnabled:   false,   // Enable in production: import from adService.js
+        loginMethod: 'local',
+    });
+});
+
 export default router;

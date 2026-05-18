@@ -1,9 +1,32 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../auth/contexts/AuthContext';
+import '../styles/Rca.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-const SECTIONS = ['General Info', 'Incident Summary', 'Timeline', 'Root Cause', 'Resolution', 'Actions', 'Lessons Learned', 'Approval'];
+const APPS_KEY = 'il_known_apps';
+const loadKnownApps = () => {
+    try { return JSON.parse(localStorage.getItem(APPS_KEY) || '[]'); } catch { return []; }
+};
+
+const SECTIONS = [
+    { label: 'General Info',      icon: '📋' },
+    { label: 'Incident Summary',  icon: '📄' },
+    { label: 'Timeline',          icon: '⏱' },
+    { label: 'Root Cause',        icon: '🔬' },
+    { label: 'Resolution',        icon: '🛠' },
+    { label: 'Actions',           icon: '✅' },
+    { label: 'Lessons Learned',   icon: '📚' },
+    { label: 'Approval',          icon: '🔐' },
+];
+
+const STATUS_CFG = {
+    'Draft':            { color: '#6b7280', bg: 'rgba(107,114,128,0.12)' },
+    'Pending Approval': { color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
+    'Approved':         { color: '#22c55e', bg: 'rgba(34,197,94,0.12)'  },
+    'Closed':           { color: '#3b82f6', bg: 'rgba(59,130,246,0.12)' },
+    'Rejected':         { color: '#ef4444', bg: 'rgba(239,68,68,0.12)'  },
+};
 
 const BLANK_FORM = {
     incident_id: '', title: '', priority: 'Medium', severity: 'Medium',
@@ -12,7 +35,7 @@ const BLANK_FORM = {
     detected_at: '', resolved_at: '', duration_mins: 0,
     reported_by: '', assigned_team: '', rca_owner: '',
     affected_systems: '', affected_users: 0,
-    what_happened: '', detection_method: '', customer_impact: '',
+    what_happened: '', detection_method: 'Monitoring Alert', customer_impact: '',
     business_impact: '',
     root_cause: '', trigger_event: '', contributing_factors: '',
     dependency_failure: '', monitoring_gap: '', process_failure: '',
@@ -25,350 +48,545 @@ const BLANK_FORM = {
     status: 'Draft', reviewer: '', approver: ''
 };
 
-// Safe helper to format ISO datetime for datetime-local input
-const toLocalDT = (iso) => {
-    if (!iso) return '';
-    try { return new Date(iso).toISOString().slice(0, 16); } catch { return ''; }
-};
+const toLocalDT = (iso) => { if (!iso) return ''; try { return new Date(iso).toISOString().slice(0, 16); } catch { return ''; } };
+const safeParse = (val, fallback) => { if (Array.isArray(val)) return val; try { return JSON.parse(val) || fallback; } catch { return fallback; } };
 
-// Safe parse for JSONB arrays from DB
-const safeParse = (val, fallback) => {
-    if (Array.isArray(val)) return val;
-    try { return JSON.parse(val) || fallback; } catch { return fallback; }
-};
+/* ── Consistent field component ─────────────────────────── */
+function Field({ label, hint, children, span }) {
+    return (
+        <div className={`rcaf-field${span === 2 ? ' rcaf-field--full' : ''}`}>
+            <label className="rcaf-label">{label}</label>
+            {hint && <span className="rcaf-hint">{hint}</span>}
+            {children}
+        </div>
+    );
+}
 
-const fld = (label, key, form, setForm, type='text', opts=null) => (
-    <div className="form-group" style={{ marginBottom: 14 }}>
-        <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-3)', display: 'block', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.4px' }}>{label}</label>
-        {opts ? (
-            <select className="input-3d" value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })}>
-                {opts.map(o => <option key={o} value={o}>{o}</option>)}
-            </select>
-        ) : type === 'textarea' ? (
-            <textarea className="input-3d" rows={2} value={form[key] || ''}
-                onChange={e => setForm({ ...form, [key]: e.target.value })}
-                style={{ resize: 'vertical', minHeight: 64 }} />
-        ) : type === 'datetime-local' ? (
-            <input className="input-3d" type="datetime-local" value={toLocalDT(form[key])}
-                onChange={e => setForm({ ...form, [key]: e.target.value })} />
-        ) : (
-            <input className="input-3d" type={type} value={form[key] ?? ''}
-                onChange={e => setForm({ ...form, [key]: type === 'number' ? Number(e.target.value) : e.target.value })} />
-        )}
-    </div>
-);
+function Input({ value, onChange, type = 'text', placeholder = '' }) {
+    return (
+        <input
+            className="rcaf-input"
+            type={type}
+            value={value ?? ''}
+            placeholder={placeholder}
+            onChange={e => onChange(type === 'number' ? Number(e.target.value) : e.target.value)}
+        />
+    );
+}
 
+function Textarea({ value, onChange, rows = 3, placeholder = '' }) {
+    return (
+        <textarea
+            className="rcaf-input rcaf-textarea"
+            rows={rows}
+            value={value || ''}
+            placeholder={placeholder}
+            onChange={e => onChange(e.target.value)}
+        />
+    );
+}
 
+function Select({ value, onChange, options }) {
+    return (
+        <select className="rcaf-input rcaf-select" value={value || ''} onChange={e => onChange(e.target.value)}>
+            {options.map(o => <option key={o} value={o}>{o}</option>)}
+        </select>
+    );
+}
+
+function SectionTitle({ icon, title, description }) {
+    return (
+        <div className="rcaf-section-title">
+            <div className="rcaf-section-icon">{icon}</div>
+            <div>
+                <h3 className="rcaf-section-heading">{title}</h3>
+                {description && <p className="rcaf-section-desc">{description}</p>}
+            </div>
+        </div>
+    );
+}
+
+function Divider({ label }) {
+    return (
+        <div className="rcaf-divider">
+            {label && <span className="rcaf-divider-label">{label}</span>}
+        </div>
+    );
+}
+
+/* ── Main form ───────────────────────────────────────────── */
 export default function RcaForm({ rcaId, onBack }) {
-    const { token } = useAuth();
-    const [form, setForm] = useState(BLANK_FORM);
-    const [activeSection, setActiveSection] = useState(0);
-    const [loading, setLoading] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [comments, setComments] = useState([]);
+    const { token }   = useAuth();
+    const [form, setForm]             = useState(BLANK_FORM);
+    const [activeSection, setSection] = useState(0);
+    const [loading,  setLoading]      = useState(false);
+    const [saving,   setSaving]       = useState(false);
+    const [comments, setComments]     = useState([]);
     const [newComment, setNewComment] = useState('');
+    const [toast, setToast]           = useState(null);
+
     const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const set = (key) => (val) => setForm(f => ({ ...f, [key]: val }));
+
+    const showToast = (msg, type = 'success') => {
+        setToast({ msg, type });
+        setTimeout(() => setToast(null), 3200);
+    };
 
     useEffect(() => {
-        if (rcaId) {
-            setLoading(true);
-            Promise.all([
-                fetch(`${API}/api/rca/${rcaId}`, { headers }),
-                fetch(`${API}/api/rca/${rcaId}/comments`, { headers })
-            ]).then(async ([r, c]) => {
-                if (r.ok) {
-                    const d = await r.json();
-                    // Normalize JSONB fields that may arrive as strings
-                    d.five_whys = safeParse(d.five_whys, ['','','','','']);
-                    d.corrective_actions = safeParse(d.corrective_actions, [{ task:'', owner:'', due_date:'', priority:'Medium', status:'Open' }]);
-                    // Normalize date fields
-                    if (d.incident_date) d.incident_date = d.incident_date.split('T')[0];
-                    setForm({ ...BLANK_FORM, ...d });
-                }
-                if (c.ok) { const d = await c.json(); setComments(d.comments || []); }
-            }).finally(() => setLoading(false));
-        }
+        if (!rcaId) return;
+        setLoading(true);
+        Promise.all([
+            fetch(`${API}/api/rca/${rcaId}`, { headers }),
+            fetch(`${API}/api/rca/${rcaId}/comments`, { headers }),
+        ]).then(async ([r, c]) => {
+            if (r.ok) {
+                const d = await r.json();
+                d.five_whys         = safeParse(d.five_whys, ['','','','','']);
+                d.corrective_actions = safeParse(d.corrective_actions, [{ task:'', owner:'', due_date:'', priority:'Medium', status:'Open' }]);
+                if (d.incident_date) d.incident_date = d.incident_date.split('T')[0];
+                setForm({ ...BLANK_FORM, ...d });
+            }
+            if (c.ok) { const d = await c.json(); setComments(d.comments || []); }
+        }).finally(() => setLoading(false));
     }, [rcaId]);
 
-    const save = async (e) => {
-        e?.preventDefault();
+    /* ── API actions ─────────────────────────────────────── */
+    const save = async () => {
         setSaving(true);
         try {
             const method = rcaId ? 'PUT' : 'POST';
-            const url = rcaId ? `${API}/api/rca/${rcaId}` : `${API}/api/rca`;
-            const res = await fetch(url, { method, headers, body: JSON.stringify(form) });
+            const url    = rcaId ? `${API}/api/rca/${rcaId}` : `${API}/api/rca`;
+            const res    = await fetch(url, { method, headers, body: JSON.stringify(form) });
             if (!res.ok) throw new Error('Save failed');
-            if (!rcaId) {
-                const d = await res.json();
-                alert(`RCA created! ID: ${d.id}`);
-                onBack();
-            } else {
-                alert('Saved successfully!');
-            }
-        } catch (err) { alert(err.message); }
+            if (!rcaId) { showToast('RCA created'); setTimeout(onBack, 1400); }
+            else showToast('Saved successfully');
+        } catch (err) { showToast(err.message, 'error'); }
         finally { setSaving(false); }
     };
 
     const submitForApproval = async () => {
-        if (!rcaId) { alert('Save first before submitting.'); return; }
+        if (!rcaId) { showToast('Save first before submitting', 'error'); return; }
         await fetch(`${API}/api/rca/${rcaId}/submit`, { method: 'POST', headers });
         setForm(f => ({ ...f, status: 'Pending Approval' }));
-        alert('Submitted for approval!');
+        showToast('Submitted for approval');
     };
 
     const handleApprove = async () => {
         await fetch(`${API}/api/rca/${rcaId}/approve`, { method: 'POST', headers, body: JSON.stringify({ approvedBy: form.approver || 'Admin' }) });
         setForm(f => ({ ...f, status: 'Approved' }));
-        alert('RCA Approved!');
+        showToast('RCA Approved');
     };
 
     const handleReject = async () => {
-        const reason = prompt('Rejection reason:');
+        const reason = window.prompt('Rejection reason:');
         if (!reason) return;
         await fetch(`${API}/api/rca/${rcaId}/reject`, { method: 'POST', headers, body: JSON.stringify({ rejectedBy: form.reviewer || 'Admin', reason }) });
         setForm(f => ({ ...f, status: 'Rejected' }));
+        showToast('RCA Rejected');
     };
 
     const postComment = async () => {
         if (!newComment.trim() || !rcaId) return;
         const res = await fetch(`${API}/api/rca/${rcaId}/comments`, {
             method: 'POST', headers,
-            body: JSON.stringify({ author: form.reported_by || 'User', comment: newComment })
+            body: JSON.stringify({ author: form.reported_by || 'User', comment: newComment }),
         });
         if (res.ok) { const d = await res.json(); setComments(c => [...c, d]); setNewComment(''); }
     };
 
-    const updateWhy = (i, val) => {
-        const w = [...form.five_whys]; w[i] = val; setForm({ ...form, five_whys: w });
-    };
+    const updateWhy = (i, val) => { const w = [...form.five_whys]; w[i] = val; setForm(f => ({ ...f, five_whys: w })); };
+    const updateCA  = (i, k, v) => { const ca = [...form.corrective_actions]; ca[i] = { ...ca[i], [k]: v }; setForm(f => ({ ...f, corrective_actions: ca })); };
+    const addCA     = () => setForm(f => ({ ...f, corrective_actions: [...f.corrective_actions, { task:'', owner:'', due_date:'', priority:'Medium', status:'Open' }] }));
+    const removeCA  = (i) => setForm(f => ({ ...f, corrective_actions: f.corrective_actions.filter((_, idx) => idx !== i) }));
 
-    const updateCA = (i, key, val) => {
-        const ca = [...form.corrective_actions]; ca[i] = { ...ca[i], [key]: val }; setForm({ ...form, corrective_actions: ca });
-    };
+    if (loading) return (
+        <div className="rca-page" style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:300, gap:12, color:'var(--text-3)' }}>
+            <span className="rca-spinner" /> Loading RCA…
+        </div>
+    );
 
-    const addCA = () => setForm(f => ({ ...f, corrective_actions: [...f.corrective_actions, { task: '', owner: '', due_date: '', priority: 'Medium', status: 'Open' }] }));
-    const removeCA = i => setForm(f => ({ ...f, corrective_actions: f.corrective_actions.filter((_, idx) => idx !== i) }));
-
-    if (loading) return <div className="page-content" style={{ padding: 40, textAlign: 'center' }}>Loading RCA...</div>;
+    const sc = STATUS_CFG[form.status] || STATUS_CFG['Draft'];
+    const isLast = activeSection === SECTIONS.length - 1;
 
     return (
-        <div className="page-content">
-            {/* Header */}
-            <div className="page-header-3d">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                    <button className="btn-3d btn-ghost-3d" onClick={onBack}>← Back</button>
-                    <div>
-                        <h1 style={{ margin: 0, fontSize: 22 }}>{rcaId ? `RCA: ${form.incident_id || '#' + rcaId}` : '🔍 New RCA Report'}</h1>
-                        <div style={{ marginTop: 4 }}>
-                            <span className={`status-badge-3d ${getStatusClass(form.status)}`}>
-                                {form.status}
-                            </span>
-                        </div>
+        <div className="rca-page">
+
+            {/* Toast */}
+            {toast && (
+                <div className={`rcaf-toast rcaf-toast--${toast.type}`}>
+                    {toast.type === 'success' ? '✓' : '✕'} {toast.msg}
+                </div>
+            )}
+
+            {/* ── Page header ──────────────────────────── */}
+            <div className="rcaf-page-header">
+                <div className="rcaf-header-left">
+                    <button className="rca-btn rca-btn--ghost rca-btn--sm" onClick={onBack}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="13" height="13"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+                        Back
+                    </button>
+                    <div className="rcaf-title-block">
+                        <h1 className="rcaf-page-title">
+                            {rcaId ? (form.incident_id || `RCA #${rcaId}`) : 'New RCA Report'}
+                        </h1>
+                        <span className="rcaf-status-pill" style={{ color: sc.color, background: sc.bg }}>
+                            {form.status}
+                        </span>
                     </div>
                 </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                    <button className="btn-3d btn-ghost-3d" onClick={save} disabled={saving}>{saving ? 'Saving...' : '💾 Save'}</button>
-                    {form.status === 'Draft' && rcaId && <button className="btn-3d btn-primary-3d" onClick={submitForApproval}>📤 Submit for Approval</button>}
-                    {form.status === 'Pending Approval' && <>
-                        <button className="btn-3d" style={{ background: '#22c55e', color: '#fff' }} onClick={handleApprove}>✅ Approve</button>
-                        <button className="btn-3d" style={{ background: '#ef4444', color: '#fff' }} onClick={handleReject}>❌ Reject</button>
-                    </>}
+                <div className="rcaf-header-actions">
+                    {form.status === 'Approved' && rcaId && (
+                        <button className="rca-btn rca-btn--sm" style={{ background:'rgba(59,130,246,0.12)', border:'1px solid rgba(59,130,246,0.25)', color:'#3b82f6' }}
+                            onClick={async () => {
+                                await fetch(`${API}/api/rca/${rcaId}`, { method:'PUT', headers, body: JSON.stringify({ status:'Closed' }) });
+                                setForm(f => ({ ...f, status:'Closed' }));
+                                showToast('RCA closed');
+                            }}>
+                            🔒 Close RCA
+                        </button>
+                    )}
+                    {form.status === 'Pending Approval' && (
+                        <>
+                            <button className="rca-btn rca-btn--sm" style={{ background:'rgba(239,68,68,0.12)', border:'1px solid rgba(239,68,68,0.25)', color:'#ef4444' }} onClick={handleReject}>Reject</button>
+                            <button className="rca-btn rca-btn--sm" style={{ background:'rgba(34,197,94,0.12)', border:'1px solid rgba(34,197,94,0.25)', color:'#22c55e' }} onClick={handleApprove}>Approve</button>
+                        </>
+                    )}
+                    {form.status === 'Draft' && rcaId && (
+                        <button className="rca-btn rca-btn--ghost rca-btn--sm" onClick={submitForApproval}>📤 Submit</button>
+                    )}
+                    <button className="rca-btn rca-btn--primary rca-btn--sm" onClick={save} disabled={saving}>
+                        {saving ? <><span className="rca-spinner" style={{ width:12, height:12, borderWidth:2 }} /> Saving…</> : '💾 Save'}
+                    </button>
                 </div>
             </div>
 
+            {/* ── Layout ───────────────────────────────── */}
             <div className="rca-form-layout">
-                {/* Sidebar Nav */}
-                <div className="card-3d rca-sidebar-nav">
+
+                {/* Sidebar */}
+                <div className="rca-sidebar-nav">
                     {SECTIONS.map((s, i) => (
-                        <button key={s} onClick={() => setActiveSection(i)}
+                        <button
+                            key={s.label}
                             className={`rca-nav-item ${activeSection === i ? 'active' : ''}`}
+                            onClick={() => setSection(i)}
                         >
-                            <span className="rca-nav-number">
-                                {i + 1}
-                            </span>
-                            {s}
+                            <span className="rca-nav-number">{i + 1}</span>
+                            <span className="rca-nav-label">{s.label}</span>
                         </button>
                     ))}
                 </div>
 
-                {/* Form Content */}
-                <div className="card-3d" style={{ padding: '28px 32px', maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}>
+                {/* Form card */}
+                <div className="rca-form-card">
+                  <div className="rcaf-section-scroll">
 
-                    {/* Section 0: General Info */}
+                    {/* ── 0: General Info ─────────────── */}
                     {activeSection === 0 && (
-                        <div className="rca-form-section">
-                            <h3>📋 General Info</h3>
-                            <div className="rca-field-grid">
-                                {fld('RCA ID', 'incident_id', form, setForm)}
-                                {fld('Incident ID', 'incident_id', form, setForm)}
-                                {fld('Title', 'title', form, setForm)}
-                                {fld('Service / Application', 'service_application', form, setForm)}
-                                {fld('Priority', 'priority', form, setForm, 'text', ['Critical', 'High', 'Medium', 'Low'])}
-                                {fld('Severity', 'severity', form, setForm, 'text', ['Critical', 'High', 'Medium', 'Low'])}
-                                {fld('Category', 'category', form, setForm, 'text', ['Infrastructure', 'Application', 'Database', 'Network', 'Security', 'Process'])}
-                                {fld('Environment', 'environment', form, setForm, 'text', ['Production', 'Staging', 'UAT', 'Dev'])}
-                                {fld('Incident Date', 'incident_date', form, setForm, 'date')}
-                                {fld('Duration (mins)', 'duration_mins', form, setForm, 'number')}
-                                {fld('Reported By', 'reported_by', form, setForm)}
-                                {fld('RCA Owner', 'rca_owner', form, setForm)}
-                                {fld('Assigned Team', 'assigned_team', form, setForm, 'text', ['DBA', 'Cloud Network', 'AWS Support', 'Cloud Operation', 'EKS Support', 'DevSecOps', 'Azure Support', 'Floor Manager'])}
-                                {fld('Status', 'status', form, setForm, 'text', ['Draft', 'Pending Approval', 'Approved', 'Closed', 'Rejected'])}
+                        <div className="rcaf-section">
+                            <SectionTitle icon="📋" title="General Info" description="Core identifiers and ownership for this RCA report" />
+                            <div className="rcaf-grid rcaf-grid--2">
+                                <Field label="Incident ID">
+                                    <Input value={form.incident_id} onChange={set('incident_id')} placeholder="e.g. INC-2026-0042" />
+                                </Field>
+                                <Field label="Title">
+                                    <Input value={form.title} onChange={set('title')} placeholder="Short descriptive title" />
+                                </Field>
+                                <Field label="Service / Application">
+                                    <select
+                                        className="rcaf-input rcaf-select"
+                                        value={form.service_application || 'General'}
+                                        onChange={e => set('service_application')(e.target.value)}
+                                    >
+                                        <option value="General">General</option>
+                                        {loadKnownApps().map(a => <option key={a} value={a}>{a}</option>)}
+                                    </select>
+                                </Field>
+                                <Field label="Assigned Team">
+                                    <Select value={form.assigned_team} onChange={set('assigned_team')} options={['DBA','Cloud Network','AWS Support','Cloud Operation','EKS Support','DevSecOps','Azure Support','Floor Manager']} />
+                                </Field>
+                            </div>
+
+                            <Divider label="Classification" />
+
+                            <div className="rcaf-grid rcaf-grid--4">
+                                <Field label="Priority">
+                                    <Select value={form.priority} onChange={set('priority')} options={['Critical','High','Medium','Low']} />
+                                </Field>
+                                <Field label="Severity">
+                                    <Select value={form.severity} onChange={set('severity')} options={['Critical','High','Medium','Low']} />
+                                </Field>
+                                <Field label="Category">
+                                    <Select value={form.category} onChange={set('category')} options={['Infrastructure','Application','Database','Network','Security','Process']} />
+                                </Field>
+                                <Field label="Environment">
+                                    <Select value={form.environment} onChange={set('environment')} options={['Production','Staging','UAT','Dev']} />
+                                </Field>
+                            </div>
+
+                            <Divider label="Dates & Ownership" />
+
+                            <div className="rcaf-grid rcaf-grid--3">
+                                <Field label="Incident Date">
+                                    <Input type="date" value={form.incident_date} onChange={set('incident_date')} />
+                                </Field>
+                                <Field label="Duration (minutes)">
+                                    <Input type="number" value={form.duration_mins} onChange={set('duration_mins')} placeholder="0" />
+                                </Field>
+                                <Field label="Status">
+                                    <Select value={form.status} onChange={set('status')} options={['Draft','Pending Approval','Approved','Closed','Rejected']} />
+                                </Field>
+                                <Field label="Reported By">
+                                    <Input value={form.reported_by} onChange={set('reported_by')} placeholder="Name or email" />
+                                </Field>
+                                <Field label="RCA Owner">
+                                    <Input value={form.rca_owner} onChange={set('rca_owner')} placeholder="Person responsible" />
+                                </Field>
                             </div>
                         </div>
                     )}
 
-                    {/* Section 1: Incident Summary */}
+                    {/* ── 1: Incident Summary ──────────── */}
                     {activeSection === 1 && (
-                        <div className="rca-form-section">
-                            <h3>📄 Incident Summary</h3>
-                            {fld('What Happened?', 'what_happened', form, setForm, 'textarea')}
-                            {fld('Detection Method', 'detection_method', form, setForm, 'text', ['Monitoring Alert', 'Customer Report', 'Internal Discovery', 'Automated Detection', 'Log Analysis'])}
-                            {fld('Customer Impact', 'customer_impact', form, setForm, 'textarea')}
-                            {fld('Business Impact', 'business_impact', form, setForm, 'textarea')}
-                            {fld('Systems Affected', 'affected_systems', form, setForm, 'textarea')}
-                            {fld('Affected Users (count)', 'affected_users', form, setForm, 'number')}
+                        <div className="rcaf-section">
+                            <SectionTitle icon="📄" title="Incident Summary" description="Describe what happened, how it was detected, and the business impact" />
+                            <div className="rcaf-grid rcaf-grid--1">
+                                <Field label="What Happened?" hint="Describe the incident in plain language">
+                                    <Textarea rows={4} value={form.what_happened} onChange={set('what_happened')} placeholder="Describe the sequence of events…" />
+                                </Field>
+                            </div>
+                            <Divider label="Detection & Impact" />
+                            <div className="rcaf-grid rcaf-grid--2">
+                                <Field label="Detection Method">
+                                    <Select value={form.detection_method} onChange={set('detection_method')} options={['Monitoring Alert','Customer Report','Internal Discovery','Automated Detection','Log Analysis']} />
+                                </Field>
+                                <Field label="Affected Users (count)">
+                                    <Input type="number" value={form.affected_users} onChange={set('affected_users')} placeholder="0" />
+                                </Field>
+                                <Field label="Customer Impact" span={2}>
+                                    <Textarea rows={3} value={form.customer_impact} onChange={set('customer_impact')} placeholder="How did this affect customers?" />
+                                </Field>
+                                <Field label="Business Impact" span={2}>
+                                    <Textarea rows={3} value={form.business_impact} onChange={set('business_impact')} placeholder="Financial, SLA, reputational impact…" />
+                                </Field>
+                                <Field label="Systems Affected" span={2}>
+                                    <Textarea rows={2} value={form.affected_systems} onChange={set('affected_systems')} placeholder="List all affected services / components" />
+                                </Field>
+                            </div>
                         </div>
                     )}
 
-                    {/* Section 2: Timeline */}
+                    {/* ── 2: Timeline ──────────────────── */}
                     {activeSection === 2 && (
-                        <div className="rca-form-section">
-                            <h3>⏱ Incident Timeline</h3>
-                            <div className="rca-field-grid">
-                                {[
-                                    ['Detected At', 'detected_at', 'datetime-local'],
-                                    ['Resolved At', 'resolved_at', 'datetime-local']
-                                ].map(([label, key, type]) => fld(label, key, form, setForm, type))}
+                        <div className="rcaf-section">
+                            <SectionTitle icon="⏱" title="Incident Timeline" description="Key timestamps from detection to closure" />
+                            <div className="rcaf-grid rcaf-grid--2">
+                                <Field label="Detected At">
+                                    <input className="rcaf-input" type="datetime-local" value={toLocalDT(form.detected_at)} onChange={e => set('detected_at')(e.target.value)} />
+                                </Field>
+                                <Field label="Resolved At">
+                                    <input className="rcaf-input" type="datetime-local" value={toLocalDT(form.resolved_at)} onChange={e => set('resolved_at')(e.target.value)} />
+                                </Field>
                             </div>
-                            <div style={{ marginTop: 16 }}>
+                            <Divider label="Phase Notes" />
+                            <div className="rcaf-grid rcaf-grid--1">
                                 {[
-                                    ['🔍 Detection', 'timeline_detection'],
-                                    ['🔬 Investigation', 'timeline_investigation'],
-                                    ['🛡 Mitigation', 'timeline_mitigation'],
-                                    ['♻️ Recovery', 'timeline_recovery'],
-                                    ['✅ Closure', 'timeline_closure']
-                                ].map(([label, key]) => fld(label, key, form, setForm, 'textarea'))}
+                                    ['🔍 Detection Phase',     'timeline_detection',     'What triggered the alert or report?'],
+                                    ['🔬 Investigation Phase', 'timeline_investigation', 'Steps taken to identify the root cause'],
+                                    ['🛡 Mitigation Phase',    'timeline_mitigation',    'Actions taken to reduce or stop impact'],
+                                    ['♻️ Recovery Phase',       'timeline_recovery',      'How was full service restored?'],
+                                    ['✅ Closure Phase',        'timeline_closure',       'Post-incident verification and sign-off'],
+                                ].map(([label, key, hint]) => (
+                                    <Field key={key} label={label} hint={hint}>
+                                        <Textarea rows={2} value={form[key]} onChange={set(key)} placeholder={hint} />
+                                    </Field>
+                                ))}
                             </div>
                         </div>
                     )}
 
-                    {/* Section 3: Root Cause */}
+                    {/* ── 3: Root Cause ────────────────── */}
                     {activeSection === 3 && (
-                        <div className="rca-form-section">
-                            <h3>🔬 Root Cause Analysis</h3>
-                            {fld('Methodology', 'methodology', form, setForm, 'text', ['5 Whys', 'Fishbone Analysis', 'Technical RCA', 'Process RCA'])}
-                            {fld('Root Cause', 'root_cause', form, setForm, 'textarea')}
-                            {fld('Trigger Event', 'trigger_event', form, setForm, 'textarea')}
-                            {fld('Contributing Factors', 'contributing_factors', form, setForm, 'textarea')}
-                            {fld('Dependency Failure', 'dependency_failure', form, setForm, 'textarea')}
-                            {fld('Monitoring Gap', 'monitoring_gap', form, setForm, 'textarea')}
-                            {fld('Process Failure', 'process_failure', form, setForm, 'textarea')}
+                        <div className="rcaf-section">
+                            <SectionTitle icon="🔬" title="Root Cause Analysis" description="Identify the underlying cause and contributing factors" />
+                            <div className="rcaf-grid rcaf-grid--2">
+                                <Field label="Methodology">
+                                    <Select value={form.methodology} onChange={set('methodology')} options={['5 Whys','Fishbone Analysis','Technical RCA','Process RCA']} />
+                                </Field>
+                            </div>
+                            <div className="rcaf-grid rcaf-grid--1">
+                                <Field label="Root Cause" hint="The primary underlying cause">
+                                    <Textarea rows={3} value={form.root_cause} onChange={set('root_cause')} placeholder="What was the fundamental cause?" />
+                                </Field>
+                                <Field label="Trigger Event">
+                                    <Textarea rows={2} value={form.trigger_event} onChange={set('trigger_event')} placeholder="The specific event that triggered the incident" />
+                                </Field>
+                            </div>
+                            <Divider label="Contributing Factors" />
+                            <div className="rcaf-grid rcaf-grid--1">
+                                {[
+                                    ['Contributing Factors',  'contributing_factors',  'Other factors that made the impact worse'],
+                                    ['Dependency Failure',    'dependency_failure',    'Any upstream/downstream dependency that failed'],
+                                    ['Monitoring Gap',        'monitoring_gap',        'What monitoring was missing or insufficient?'],
+                                    ['Process Failure',       'process_failure',       'Any process or runbook that was not followed?'],
+                                ].map(([label, key, hint]) => (
+                                    <Field key={key} label={label} hint={hint}>
+                                        <Textarea rows={2} value={form[key]} onChange={set(key)} placeholder={hint} />
+                                    </Field>
+                                ))}
+                            </div>
+
                             {form.methodology === '5 Whys' && (
-                                <div style={{ marginTop: 24 }}>
-                                    <label style={{ fontWeight: 700, display: 'block', marginBottom: 16 }}>5 Whys Analysis</label>
-                                    {form.five_whys.map((w, i) => (
-                                        <div className="form-group" style={{ marginBottom: 12 }} key={i}>
-                                            <label style={{ fontSize: 12, color: 'var(--text-3)' }}>Why #{i + 1}</label>
-                                            <input className="input-3d" value={w} onChange={e => updateWhy(i, e.target.value)} placeholder={`Why #${i + 1}...`} />
-                                        </div>
-                                    ))}
-                                </div>
+                                <>
+                                    <Divider label="5 Whys Analysis" />
+                                    <div className="rcaf-grid rcaf-grid--1">
+                                        {form.five_whys.map((w, i) => (
+                                            <div key={i} className="rcaf-why-row">
+                                                <div className="rcaf-why-num">Why {i + 1}</div>
+                                                <Input value={w} onChange={v => updateWhy(i, v)} placeholder={`Why did this happen? (level ${i + 1})`} />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </>
                             )}
                         </div>
                     )}
 
-                    {/* Section 4: Resolution */}
+                    {/* ── 4: Resolution ────────────────── */}
                     {activeSection === 4 && (
-                        <div className="rca-form-section">
-                            <h3>🛠 Resolution Details</h3>
-                            {fld('Immediate Fix Applied', 'immediate_actions', form, setForm, 'textarea')}
-                            {fld('Temporary Workaround', 'temporary_workaround', form, setForm, 'textarea')}
-                            {fld('Permanent Fix', 'permanent_fix', form, setForm, 'textarea')}
-                            {fld('Recovery Actions', 'recovery_actions', form, setForm, 'textarea')}
+                        <div className="rcaf-section">
+                            <SectionTitle icon="🛠" title="Resolution Details" description="Actions taken to resolve the incident and prevent recurrence" />
+                            <div className="rcaf-grid rcaf-grid--1">
+                                {[
+                                    ['Immediate Fix Applied',  'immediate_actions',    'What was done immediately to stop the impact?'],
+                                    ['Temporary Workaround',   'temporary_workaround', 'Any short-term workaround applied while fixing?'],
+                                    ['Permanent Fix',          'permanent_fix',        'The long-term solution implemented'],
+                                    ['Recovery Actions',       'recovery_actions',     'Steps taken to fully restore the service'],
+                                ].map(([label, key, hint]) => (
+                                    <Field key={key} label={label} hint={hint}>
+                                        <Textarea rows={3} value={form[key]} onChange={set(key)} placeholder={hint} />
+                                    </Field>
+                                ))}
+                            </div>
                         </div>
                     )}
 
-                    {/* Section 5: Corrective & Preventive Actions */}
+                    {/* ── 5: Actions ───────────────────── */}
                     {activeSection === 5 && (
-                        <div className="rca-form-section">
-                            <h3>✅ Corrective & Preventive Actions</h3>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                                <h4 style={{ margin: 0 }}>Corrective Actions</h4>
-                                <button className="btn-3d btn-sm" onClick={addCA}>+ Add Action</button>
+                        <div className="rcaf-section">
+                            <SectionTitle icon="✅" title="Corrective & Preventive Actions" description="Track action items to prevent this incident from recurring" />
+
+                            <div className="rcaf-ca-header">
+                                <span className="rcaf-sub-heading">Corrective Actions</span>
+                                <button className="rcaf-add-btn" onClick={addCA}>+ Add Action</button>
                             </div>
-                            {form.corrective_actions.map((ca, i) => (
-                                <div key={i} className="ca-item">
-                                    <div className="ca-grid">
-                                        <div className="form-group" style={{ margin: 0 }}>
-                                            <label style={{ fontSize: 11, color: 'var(--text-3)' }}>Task</label>
-                                            <input className="input-3d" value={ca.task} onChange={e => updateCA(i, 'task', e.target.value)} placeholder="Task description" />
+
+                            <div className="rcaf-ca-list">
+                                {form.corrective_actions.map((ca, i) => (
+                                    <div key={i} className="rcaf-ca-item">
+                                        <div className="rcaf-ca-num">{i + 1}</div>
+                                        <div className="rcaf-ca-fields">
+                                            <div className="rcaf-grid rcaf-grid--2">
+                                                <Field label="Task Description" span={2}>
+                                                    <Input value={ca.task} onChange={v => updateCA(i, 'task', v)} placeholder="Describe the corrective action" />
+                                                </Field>
+                                                <Field label="Owner">
+                                                    <Input value={ca.owner} onChange={v => updateCA(i, 'owner', v)} placeholder="Responsible person" />
+                                                </Field>
+                                                <Field label="Due Date">
+                                                    <input className="rcaf-input" type="date" value={ca.due_date} onChange={e => updateCA(i, 'due_date', e.target.value)} />
+                                                </Field>
+                                                <Field label="Priority">
+                                                    <Select value={ca.priority} onChange={v => updateCA(i, 'priority', v)} options={['Critical','High','Medium','Low']} />
+                                                </Field>
+                                                <Field label="Status">
+                                                    <Select value={ca.status} onChange={v => updateCA(i, 'status', v)} options={['Open','In Progress','Completed','Deferred']} />
+                                                </Field>
+                                            </div>
                                         </div>
-                                        <div className="form-group" style={{ margin: 0 }}>
-                                            <label style={{ fontSize: 11, color: 'var(--text-3)' }}>Owner</label>
-                                            <input className="input-3d" value={ca.owner} onChange={e => updateCA(i, 'owner', e.target.value)} placeholder="Owner" />
-                                        </div>
-                                        <div className="form-group" style={{ margin: 0 }}>
-                                            <label style={{ fontSize: 11, color: 'var(--text-3)' }}>Due Date</label>
-                                            <input className="input-3d" type="date" value={ca.due_date} onChange={e => updateCA(i, 'due_date', e.target.value)} />
-                                        </div>
-                                        <div className="form-group" style={{ margin: 0 }}>
-                                            <label style={{ fontSize: 11, color: 'var(--text-3)' }}>Status</label>
-                                            <select className="input-3d" value={ca.status} onChange={e => updateCA(i, 'status', e.target.value)}>
-                                                {['Open', 'In Progress', 'Completed', 'Deferred'].map(s => <option key={s}>{s}</option>)}
-                                            </select>
-                                        </div>
-                                        <button onClick={() => removeCA(i)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', fontSize: 16, paddingBottom: 4 }}>✕</button>
+                                        <button className="rcaf-ca-remove" onClick={() => removeCA(i)} title="Remove">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="13" height="13"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                        </button>
                                     </div>
-                                </div>
-                            ))}
+                                ))}
+                            </div>
 
-                            <h4 style={{ margin: '24px 0 16px' }}>Preventive Actions</h4>
-                            {fld('Monitoring Improvements', 'monitoring_improvements', form, setForm, 'textarea')}
-                            {fld('Alert Improvements', 'alert_improvements', form, setForm, 'textarea')}
-                            {fld('Automation Improvements', 'automation_improvements', form, setForm, 'textarea')}
-                            {fld('SOP Improvements', 'sop_improvements', form, setForm, 'textarea')}
-                            {fld('Architecture Improvements', 'architecture_improvements', form, setForm, 'textarea')}
+                            <Divider label="Preventive Actions" />
+                            <div className="rcaf-grid rcaf-grid--1">
+                                {[
+                                    ['Monitoring Improvements',  'monitoring_improvements',  'What new alerts or dashboards to add?'],
+                                    ['Alert Improvements',       'alert_improvements',       'Tuning existing alerts to reduce noise or gaps'],
+                                    ['Automation Improvements',  'automation_improvements',  'Auto-remediation or deployment improvements'],
+                                    ['SOP / Runbook Updates',    'sop_improvements',         'Runbooks or process docs to create/update'],
+                                    ['Architecture Improvements','architecture_improvements', 'Infra or design changes for resilience'],
+                                ].map(([label, key, hint]) => (
+                                    <Field key={key} label={label} hint={hint}>
+                                        <Textarea rows={2} value={form[key]} onChange={set(key)} placeholder={hint} />
+                                    </Field>
+                                ))}
+                            </div>
                         </div>
                     )}
 
-                    {/* Section 6: Lessons Learned */}
+                    {/* ── 6: Lessons Learned ───────────── */}
                     {activeSection === 6 && (
-                        <div className="rca-form-section">
-                            <h3>📚 Lessons Learned</h3>
-                            {fld('What Went Well', 'what_went_well', form, setForm, 'textarea')}
-                            {fld('What Failed', 'what_failed', form, setForm, 'textarea')}
-                            {fld('Improvement Areas', 'improvement_areas', form, setForm, 'textarea')}
-                            {fld('Recommendations', 'recommendations', form, setForm, 'textarea')}
+                        <div className="rcaf-section">
+                            <SectionTitle icon="📚" title="Lessons Learned" description="Reflect on what worked, what failed, and recommendations for the team" />
+                            <div className="rcaf-grid rcaf-grid--1">
+                                {[
+                                    ['What Went Well',    'what_went_well',    'Processes, tools, or people that performed well'],
+                                    ['What Failed',       'what_failed',       'Processes, tools, or decisions that made things worse'],
+                                    ['Improvement Areas', 'improvement_areas', 'Specific areas for improvement across teams'],
+                                    ['Recommendations',   'recommendations',   'Actionable recommendations for leadership or architects'],
+                                ].map(([label, key, hint]) => (
+                                    <Field key={key} label={label} hint={hint}>
+                                        <Textarea rows={3} value={form[key]} onChange={set(key)} placeholder={hint} />
+                                    </Field>
+                                ))}
+                            </div>
                         </div>
                     )}
 
-                    {/* Section 7: Approval & Comments */}
+                    {/* ── 7: Approval ──────────────────── */}
                     {activeSection === 7 && (
-                        <div className="rca-form-section">
-                            <h3>🔐 Approval Workflow</h3>
-                            <div className="rca-field-grid">
-                                {fld('Reviewer', 'reviewer', form, setForm)}
-                                {fld('Approver', 'approver', form, setForm)}
+                        <div className="rcaf-section">
+                            <SectionTitle icon="🔐" title="Approval Workflow" description="Assign a reviewer and approver, then submit for sign-off" />
+                            <div className="rcaf-grid rcaf-grid--2">
+                                <Field label="Reviewer">
+                                    <Input value={form.reviewer} onChange={set('reviewer')} placeholder="Name or email" />
+                                </Field>
+                                <Field label="Approver">
+                                    <Input value={form.approver} onChange={set('approver')} placeholder="Name or email" />
+                                </Field>
                             </div>
 
-                            <div style={{ display: 'flex', gap: 12, marginBottom: 32 }}>
-                                {form.status === 'Draft' && rcaId && <button className="btn-3d btn-primary-3d" onClick={submitForApproval}>📤 Submit for Approval</button>}
-                                {form.status === 'Pending Approval' && <>
-                                    <button className="btn-3d" style={{ background: '#22c55e', color: '#fff' }} onClick={handleApprove}>✅ Approve</button>
-                                    <button className="btn-3d" style={{ background: '#ef4444', color: '#fff' }} onClick={handleReject}>❌ Reject</button>
-                                </>}
-                                {form.status === 'Approved' && (
-                                    <button className="btn-3d" style={{ background: '#3b82f6', color: '#fff' }} onClick={async () => {
-                                        await fetch(`${API}/api/rca/${rcaId}`, { method: 'PUT', headers, body: JSON.stringify({ status: 'Closed' }) });
-                                        setForm(f => ({ ...f, status: 'Closed' }));
-                                    }}>🔒 Mark as Closed</button>
+                            <Divider label="Workflow Actions" />
+                            <div className="rcaf-workflow-actions">
+                                {form.status === 'Draft' && rcaId && (
+                                    <button className="rca-btn rca-btn--primary" onClick={submitForApproval}>📤 Submit for Approval</button>
                                 )}
+                                {form.status === 'Pending Approval' && (
+                                    <>
+                                        <button className="rca-btn" style={{ background:'rgba(34,197,94,0.12)', border:'1px solid rgba(34,197,94,0.25)', color:'#22c55e' }} onClick={handleApprove}>✅ Approve RCA</button>
+                                        <button className="rca-btn" style={{ background:'rgba(239,68,68,0.12)', border:'1px solid rgba(239,68,68,0.25)', color:'#ef4444' }} onClick={handleReject}>❌ Reject RCA</button>
+                                    </>
+                                )}
+                                {form.status === 'Approved' && rcaId && (
+                                    <button className="rca-btn" style={{ background:'rgba(59,130,246,0.12)', border:'1px solid rgba(59,130,246,0.25)', color:'#3b82f6' }}
+                                        onClick={async () => {
+                                            await fetch(`${API}/api/rca/${rcaId}`, { method:'PUT', headers, body: JSON.stringify({ status:'Closed' }) });
+                                            setForm(f => ({ ...f, status:'Closed' }));
+                                            showToast('RCA closed');
+                                        }}>🔒 Mark as Closed</button>
+                                )}
+                                {form.status === 'Closed' && <span style={{ color:'var(--text-3)', fontSize:13 }}>This RCA is closed.</span>}
                             </div>
 
-                            <h4 style={{ marginBottom: 16 }}>💬 Comments & Activity</h4>
-                            <div style={{ maxHeight: 300, overflowY: 'auto', marginBottom: 16 }}>
+                            <Divider label="Comments & Activity" />
+                            <div className="rcaf-comments">
                                 {comments.length === 0 ? (
-                                    <p style={{ color: 'var(--text-3)', fontSize: 13 }}>No comments yet.</p>
+                                    <p className="rcaf-no-comments">No comments yet.</p>
                                 ) : comments.map((c, i) => (
                                     <div key={i} className={`comment-bubble ${c.type === 'approval' ? 'type-approval' : c.type === 'rejection' ? 'type-rejection' : ''}`}>
                                         <div className="comment-header">
@@ -379,18 +597,34 @@ export default function RcaForm({ rcaId, onBack }) {
                                     </div>
                                 ))}
                             </div>
-                            <div style={{ display: 'flex', gap: 8 }}>
-                                <input className="input-3d" value={newComment} onChange={e => setNewComment(e.target.value)} placeholder="Add a comment..." style={{ flex: 1 }} onKeyDown={e => e.key === 'Enter' && postComment()} />
-                                <button className="btn-3d btn-primary-3d" onClick={postComment}>Post</button>
+                            <div className="rcaf-comment-input">
+                                <input
+                                    className="rcaf-input"
+                                    value={newComment}
+                                    onChange={e => setNewComment(e.target.value)}
+                                    placeholder="Add a comment…"
+                                    onKeyDown={e => e.key === 'Enter' && postComment()}
+                                />
+                                <button className="rca-btn rca-btn--primary rca-btn--sm" onClick={postComment}>Post</button>
                             </div>
                         </div>
                     )}
 
-                    {/* Footer navigation */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 32, paddingTop: 24, borderTop: '1px solid var(--card-border)' }}>
-                        <button className="btn-3d btn-ghost-3d" onClick={() => setActiveSection(s => Math.max(0, s - 1))} disabled={activeSection === 0}>← Previous</button>
-                        <button className="btn-3d btn-primary-3d" onClick={() => activeSection === SECTIONS.length - 1 ? save() : setActiveSection(s => s + 1)}>
-                            {activeSection === SECTIONS.length - 1 ? (saving ? 'Saving...' : '💾 Save RCA') : 'Next →'}
+                  </div>{/* /rcaf-section-scroll */}
+
+                    {/* ── Section footer nav ────────────── */}
+                    <div className="rcaf-footer-nav">
+                        <button className="rca-btn rca-btn--ghost" onClick={() => setSection(s => Math.max(0, s - 1))} disabled={activeSection === 0}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+                            Previous
+                        </button>
+                        <div className="rcaf-step-indicator">
+                            {SECTIONS.map((_, i) => (
+                                <button key={i} className={`rcaf-step-dot ${i === activeSection ? 'active' : i < activeSection ? 'done' : ''}`} onClick={() => setSection(i)} />
+                            ))}
+                        </div>
+                        <button className="rca-btn rca-btn--primary" onClick={() => isLast ? save() : setSection(s => s + 1)}>
+                            {isLast ? (saving ? 'Saving…' : '💾 Save RCA') : <>Next <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><path d="M5 12h14"/><polyline points="12 5 19 12 12 19"/></svg></>}
                         </button>
                     </div>
                 </div>

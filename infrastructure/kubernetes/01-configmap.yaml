@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: helpdesk-config
+  namespace: icici-helpdesk
+data:
+  NODE_ENV: "production"
+  PORT: "5000"
+  LOG_LEVEL: "info"
+  AI_PROVIDER: "gemini"                          # gemini | ollama
+  GEMINI_MODEL: "gemini-1.5-flash"
+  OLLAMA_BASE_URL: "http://ollama-service:11434"
+  OLLAMA_MODEL: "gemma3:8b"
+  JIRA_DEFAULT_PROJECT: "INFRA"
+  AWS_REGION: "ap-south-1"
+  # Logging — S3 path: s3://{LOG_BUCKET}/logs/{service}/{level}/YYYY-MM-DD.log
+  LOG_S3_PREFIX: "logs"
